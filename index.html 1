@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dexitix GO</title>
+  <link id="lcss" rel="stylesheet" href="" />
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; font-family: sans-serif; overflow: hidden; background: #1a1a2e; }
+    #map { height: 100%; width: 100%; z-index: 1; }
+    #ui-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 1000; background: rgba(22,33,62,0.95); color: white; padding: 10px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; border: 1px solid #e94560; }
+    #hint-bar { position: absolute; top: 60px; left: 10px; right: 10px; z-index: 1000; background: rgba(15,52,96,0.9); color: #eee; font-size: 12px; padding: 6px 10px; border-radius: 8px; text-align: center; pointer-events: none; }
+    #controls-bottom { position: absolute; bottom: 25px; left: 10px; right: 10px; z-index: 1000; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 11px 14px; background: #e94560; color: white; border: none; border-radius: 25px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
+    .btn-dark { background: #16213e; border: 1px solid #0f3460; }
+    .btn-dex { background: #533483; }
+    #battle-screen { display: none; position: absolute; inset: 0; background: radial-gradient(circle, #2b102f 0%, #111119 100%); z-index: 2000; color: white; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: 16px; }
+    #monster-icon { font-size: 68px; display: inline-block; transition: transform 0.15s; }
+    .power-tag { display: inline-block; background: #533483; font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: bold; border: 1px solid #9b59b6; }
+    .shield-active { filter: drop-shadow(0 0 15px #00d2d3); }
+    .shake { animation: shakeAnim 0.3s; }
+    @keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+    .hp-container { width: 85%; max-width: 320px; height: 20px; background: #333; border-radius: 10px; overflow: hidden; margin: 5px auto; border: 2px solid #666; }
+    #monster-hp-bar { width: 100%; height: 100%; background: #e94560; transition: width 0.2s; }
+    #player-hp-bar { width: 100%; height: 100%; background: #2ecc71; transition: width 0.2s; }
+    #battle-alert { min-height: 40px; font-size: 14px; font-weight: bold; color: #f1c40f; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; width: 90%; }
+    .danger-warning { background: rgba(231,76,60,0.35); color: #ff4757 !important; border: 1px solid #ff4757; }
+    .shield-warning { background: rgba(0,210,211,0.25); color: #00d2d3 !important; border: 1px solid #00d2d3; }
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 350px; margin-bottom: 8px; }
+    .fight-btn { padding: 14px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.2); font-size: 15px; font-weight: bold; color: white; touch-action: manipulation; }
+    #btn-strike { background: #e94560; } #btn-throw { background: #e67e22; } #btn-dodge { background: #0984e3; } #btn-catch { background: #00b894; }
+    #btn-partner { background: #8e44ad; grid-column: span 2; font-size: 15px; border: 2px solid #d2b4de; }
+    .disabled-btn { opacity: 0.35; pointer-events: none; }
+    #dex-modal { display: none; position: absolute; inset: 0; background: rgba(15,15,25,0.98); z-index: 2000; color: white; flex-direction: column; padding: 20px; overflow-y: auto; }
+    .dex-item { background: #16213e; border: 1px solid #0f3460; padding: 12px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .active-buddy { border: 2px solid #00b894; background: #1b2e4b; }
+    .dexitix-pin { font-size: 28px; text-align: center; line-height: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
+  </style>
+</head>
+<body>
+  <div id="ui-top">
+    <span style="color:#e94560; font-size:16px;">⚔️ Dexitix GO</span>
+    <span id="buddy-top" style="font-size:13px; color:#00d2d3;">Makker: Geen</span>
+    <span>🪙 <span id="coins">0</span></span>
+  </div>
+  <div id="hint-bar">💡 Tik op de kaart om te lopen. Verzwak Dexitixen onder 40% om ze te 🔮 vangen!</div>
+  <div id="map"></div>
+  <div id="controls-bottom">
+    <button class="btn btn-dark" onclick="requestGPS()">📡 GPS</button>
+    <button class="btn btn-dark" onclick="zoomNL()">🇳🇱 NL</button>
+    <button class="btn" onclick="spawnMonsters()">🔍 Zoek Dexitix</button>
+    <button class="btn btn-dex" onclick="openDex()">📖 Team & Dex</button>
+  </div>
+  <div id="battle-screen">
+    <div style="margin-top:5px; width:100%;">
+      <div id="monster-icon">🦂</div><br>
+      <span id="monster-power-tag" class="power-tag">⚡ Kracht</span>
+      <h2 id="monster-title" style="color:#e94560; margin:4px 0;">Dexitix</h2>
+      <div style="font-size:13px; color:#ccc;">HP Vijand: <span id="monster-hp-text">100</span></div>
+      <div class="hp-container"><div id="monster-hp-bar"></div></div>
+    </div>
+    <div id="battle-alert">Val aan en vang hem als hij zwak is!</div>
+    <div style="width:100%;">
+      <div style="font-size:13px; color:#2ecc71; font-weight:bold;">Jouw Levens (HP): <span id="player-hp-text">100</span></div>
+      <div class="hp-container"><div id="player-hp-bar"></div></div>
+      <div class="action-grid">
+        <button id="btn-strike" class="fight-btn" onclick="playerStrike()">⚔️ Slaan</button>
+        <button id="btn-throw" class="fight-btn" onclick="playerThrow()">💣 Gooien</button>
+        <button id="btn-dodge" class="fight-btn" onclick="playerDodge()">🛡️ Ontwijken</button>
+        <button id="btn-catch" class="fight-btn disabled-btn" onclick="tryCatch()">🔮 Vangen</button>
+        <button id="btn-partner" class="fight-btn disabled-btn" onclick="usePartnerPower()">⚡ Geen makker gekozen</button>
+      </div>
+      <button onclick="endBattle()" style="background:none; border:1px solid #666; color:#aaa; padding:6px 14px; border-radius:6px;">Vluchten</button>
+    </div>
+  </div>
+  <div id="dex-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+      <h2 style="color:#e94560; margin:0;">📖 Mijn Team & Dex</h2>
+      <button onclick="closeDex()" style="background:#e94560; border:none; color:white; padding:8px 14px; border-radius:8px; font-weight:bold;">Sluiten</button>
+    </div>
+    <div style="background:#0f3460; padding:12px; border-radius:12px; margin-bottom:15px; text-align:center;">
+      <div style="font-weight:bold; font-size:15px;">⚔️ Wapen Level <span id="weapon-lvl">1</span> (Schade: <span id="weapon-dmg">16</span>)</div>
+      <button id="upgrade-btn" onclick="upgradeWeapon()" style="margin-top:8px; padding:8px 14px; background:#2ecc71; color:#111; border:none; border-radius:8px; font-weight:bold;">Upgrade Wapen (50 🪙)</button>
+    </div>
+    <div id="dex-list"></div>
+  </div>
+  <script>
+    const dexitixSoorten = [
+      { naam: "IJzer-Kever", icon: "🪲", kracht: "🛡️ Metaal-Schild", type: "shield", maxHp: 70, aanval: 14, buit: 25, eTekst: "zet een schild op! Gebruik 💣 GOOIEN!", pTekst: "geeft jou een beschermend pantser!", pDmg: 0, info: "Blokkeert de volgende vijandelijke aanval." },
+      { naam: "Staal-Viper", icon: "🐍", kracht: "⚡ Bliksem-Beet", type: "fast", maxHp: 90, aanval: 20, buit: 35, eTekst: "schiet een bliksemstraal! Ontwijk NU!", pTekst: "slaat toe met een bliksemschicht!", pDmg: 35, info: "Razendsnelle elektrische aanval." },
+      { naam: "Moeras-Strider", icon: "🕷️", kracht: "🕸️ Kleef-Web", type: "stun", maxHp: 115, aanval: 22, buit: 45, eTekst: "vuurt een kleefweb af! Ontwijk!", pTekst: "verstrikt de vijand in een web!", pDmg: 20, info: "Verlamt de vijand voor 1 aanval." },
+      { naam: "Schaduw-Krab", icon: "🦀", kracht: "🌑 Duister-Herstel", type: "heal", maxHp: 140, aanval: 25, buit: 55, eTekst: "geneest zichzelf met duistere energie!", pTekst: "herstelt jouw HP met +30!", pDmg: 15, info: "Geneest jouw levenspunten in gevecht." },
+      { naam: "Nacht-Schorpioen", icon: "🦂", kracht: "☠️ Gif-Angel", type: "poison", maxHp: 165, aanval: 28, buit: 70, eTekst: "steekt met gif! Extra gifschade!", pTekst: "injecteert dodelijk gif!", pDmg: 45, info: "Zware gifaanval tegen vijanden." },
+      { naam: "Rots-Bizon", icon: "🦏", kracht: "🌋 Aardbeving", type: "heavy", maxHp: 220, aanval: 38, buit: 90, eTekst: "veroorzaakt een zware aardbeving!", pTekst: "beukt de vijand met een aardbeving!", pDmg: 55, info: "Enorme fysieke slagkracht." },
+      { naam: "Vuur-Golem", icon: "🌋", kracht: "🔥 Magma-Explosie", type: "shield", maxHp: 290, aanval: 44, buit: 120, eTekst: "activeert magma-pantser! Gooi een bom!", pTekst: "verbrijzelt schilden met magma!", pDmg: 65, info: "Explosieve lavakracht." },
+      { naam: "Kloof-Draak", icon: "🐉", kracht: "🌪️ Storm-Vuur", type: "dragon", maxHp: 420, aanval: 55, buit: 200, eTekst: "spuwt een enorme vuurstorm!", pTekst: "roept een draken-vuurstorm op!", pDmg: 85, info: "Allersterkste drakenkracht." }
+    ];
+
+    let map, playerMarker, playerPos = [52.4744, 6.0697], monsterMarkers = [];
+    const nlCenter = [52.1326, 5.2913];
+    let gevangen = JSON.parse(localStorage.getItem('dexitixCaught') || "{}");
+    let buddyName = localStorage.getItem('dexitixBuddy') || "";
+    let coins = parseInt(localStorage.getItem('dexitixCoins') || "0");
+    let wLvl = parseInt(localStorage.getItem('dexitixWeapon') || "1");
+
+    function updateTop() {
+      document.getElementById('coins').innerText = coins;
+      if (buddyName && gevangen[buddyName] > 0) {
+        let b = dexitixSoorten.find(x => x.naam === buddyName);
+        document.getElementById('buddy-top').innerText = `${b.icon} Lvl ${gevangen[buddyName]}`;
+      } else { document.getElementById('buddy-top').innerText = "Makker: Geen"; }
+    }
+
+    function initGame() {
+      updateTop();
+      map = L.map('map').setView(nlCenter, 7);
+      L.tileLayer("https://{s}.tile.openstreet" + "map.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      playerMarker = L.circleMarker(playerPos, { color: '#e94560', radius: 10, fillOpacity: 0.9 }).addTo(map);
+      map.on('click', e => {
+        playerPos = [e.latlng.lat, e.latlng.lng];
+        playerMarker.setLatLng(playerPos);
+        if (monsterMarkers.length === 0) spawnMonsters();
+      });
+      requestGPS(true);
+    }
+
+    function requestGPS(silent = false) {
+      if (!("geolocation" in navigator)) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        playerPos = [pos.coords.latitude, pos.coords.longitude];
+        playerMarker.setLatLng(playerPos);
+        map.flyTo(playerPos, 16);
+        spawnMonsters();
+      }, () => { if (!silent) alert("GPS lukt binnen niet. Zoom in en tik op de kaart!"); }, { timeout: 8000 });
+    }
+
+    function zoomNL() { if (map) map.flyTo(nlCenter, 7); }
+
+    function spawnMonsters() {
+      if (!map) return;
+      monsterMarkers.forEach(m => map.removeLayer(m));
+      monsterMarkers = [];
+      if (map.getZoom() < 13) map.flyTo(playerPos, 15);
+      for (let i = 0; i < 6; i++) {
+        let lat = playerPos[0] + (Math.random() - 0.5) * 0.0025;
+        let lng = playerPos[1] + (Math.random() - 0.5) * 0.0025;
+        let z = dexitixSoorten[Math.floor(Math.random() * dexitixSoorten.length)];
+        let icon = L.divIcon({ className: 'dexitix-pin', html: z.icon });
+        let m = L.marker([lat, lng], { icon: icon }).addTo(map).bindPopup(`<div style="text-align:center;"><div style="font-size:28px;">${z.icon}</div><b>${z.naam}</b><br><span style="font-size:11px;background:#533483;color:white;padding:2px 6px;border-radius:6px;">${z.kracht}</span><br><button onclick="startBattle('${z.naam}',${lat},${lng})" style="padding:8px 12px;margin-top:8px;background:#e94560;color:white;border:none;border-radius:8px;font-weight:bold;">⚔️ Vechten!</button></div>`);
+        monsterMarkers.push(m);
+      }
+    }
+    let activeM = null, mHp = 100, pHp = 100, timer = null, charging = false, dodging = false, throwOk = true, mShield = false, stunned = false, pOk = true, pShield = false, eStun = false;
+
+    function startBattle(naam, lat, lng) {
+      if (map.distance(playerPos, [lat, lng]) > 80) { alert("Te ver weg! Tik dichterbij op de kaart."); return; }
+      activeM = dexitixSoorten.find(x => x.naam === naam);
+      mHp = activeM.maxHp; pHp = 100; charging = dodging = mShield = stunned = pShield = eStun = false; throwOk = pOk = true;
+      document.getElementById('btn-throw').classList.remove('disabled-btn');
+      document.getElementById('btn-strike').classList.remove('disabled-btn');
+      document.getElementById('btn-catch').classList.add('disabled-btn');
+      document.getElementById('monster-icon').innerText = activeM.icon;
+      document.getElementById('monster-icon').classList.remove('shield-active');
+      document.getElementById('monster-power-tag').innerText = activeM.kracht;
+      document.getElementById('monster-title').innerText = activeM.naam;
+      const pBtn = document.getElementById('btn-partner');
+      if (buddyName && gevangen[buddyName] > 0) {
+        let b = dexitixSoorten.find(x => x.naam === buddyName);
+        pBtn.innerText = `${b.icon} ${b.naam}: ${b.kracht}`;
+        pBtn.classList.remove('disabled-btn');
+      } else { pBtn.innerText = "🔮 Vang eerst een Dexitix om mee te vechten!"; pBtn.classList.add('disabled-btn'); }
+      setAlert(`Verzwak ${activeM.naam} onder 40% HP om te vangen!`, "");
+      updateBars();
+      document.getElementById('battle-screen').style.display = 'flex';
+      timer = setInterval(() => {
+        if (!activeM) return;
+        if (eStun) { eStun = false; setAlert(`🕸️ ${activeM.naam} breekt los uit het web!`, ""); return; }
+        if (activeM.type === "shield" && !mShield && Math.random() < 0.4) {
+          mShield = true; document.getElementById('monster-icon').classList.add('shield-active');
+          setAlert(`🛡️ ${activeM.naam} ${activeM.eTekst}`, "shield"); return;
+        }
+        if (activeM.type === "heal" && mHp < activeM.maxHp && Math.random() < 0.35) {
+          mHp = Math.min(activeM.maxHp, mHp + 20); setAlert(`🌑 ${activeM.naam} ${activeM.eTekst}`, "shield"); updateBars(); return;
+        }
+        charging = true;
+        setAlert(`⚠️ ${activeM.naam} ${activeM.eTekst}`, "danger");
+        setTimeout(() => {
+          if (!activeM) return;
+          if (pShield) { pShield = false; setAlert("🛡️ Jouw Dexitix-schild blokkeerde de aanval!", "shield"); }
+          else if (!dodging) {
+            pHp -= activeM.aanval;
+            if (activeM.type === "stun") {
+              stunned = true; document.getElementById('btn-strike').classList.add('disabled-btn');
+              setAlert(`🕸️ Vastgekleefd! Slaan 2s geblokkeerd! (-${activeM.aanval} HP)`, "danger");
+              setTimeout(() => { stunned = false; document.getElementById('btn-strike').classList.remove('disabled-btn'); }, 2000);
+            } else if (activeM.type === "poison") { pHp -= 8; setAlert(`☠️ Vergiftigd! -${activeM.aanval + 8} HP!`, "danger"); }
+            else { setAlert(`💥 Geraakt! -${activeM.aanval} HP!`, "danger"); }
+          } else { setAlert("💨 Aanval ontweken!", ""); }
+          charging = dodging = false; updateBars(); checkEnd();
+        }, activeM.type === "fast" ? 1050 : 1400);
+      }, 3800);
+    }
+
+    function usePartnerPower() {
+      if (!activeM || !pOk || !buddyName) return;
+      let b = dexitixSoorten.find(x => x.naam === buddyName);
+      let bonus = ((gevangen[buddyName] || 1) - 1) * 10;
+      pOk = false; document.getElementById('btn-partner').classList.add('disabled-btn');
+      if (b.type === "shield") { pShield = true; setAlert(`${b.icon} ${b.naam} ${b.pTekst}`, "shield"); }
+      else if (b.type === "heal") { pHp = Math.min(100, pHp + 30 + bonus); dmgM(b.pDmg + bonus, `${b.icon} ${b.pTekst}`); }
+      else if (b.type === "stun") { eStun = true; dmgM(b.pDmg + bonus, `${b.icon} ${b.pTekst}`); }
+      else {
+        if (mShield) { mShield = false; document.getElementById('monster-icon').classList.remove('shield-active'); }
+        dmgM(b.pDmg + bonus, `${b.icon} ${b.pTekst} (-${b.pDmg + bonus} HP)`);
+      }
+      setTimeout(() => { if (activeM) { pOk = true; document.getElementById('btn-partner').classList.remove('disabled-btn'); } }, 5000);
+    }
+
+    function playerStrike() {
+      if (!activeM || stunned) return;
+      if (mShield) { setAlert("🛡️ Geblokkeerd! Gebruik 💣 GOOIEN!", "shield"); return; }
+      let d = 10 + (wLvl * 6); dmgM(d, `⚔️ Je slaat voor ${d} schade!`);
+    }
+
+    function playerThrow() {
+      if (!activeM || !throwOk) return;
+      throwOk = false; document.getElementById('btn-throw').classList.add('disabled-btn');
+      let d = 28 + (wLvl * 14);
+      if (mShield) { mShield = false; document.getElementById('monster-icon').classList.remove('shield-active'); dmgM(d + 15, `💥 Schild kapot! ${d + 15} schade!`); }
+      else { dmgM(d, `💣 Voltreffer! ${d} schade!`); }
+      setTimeout(() => { throwOk = true; document.getElementById('btn-throw').classList.remove('disabled-btn'); }, 3000);
+    }
+
+    function playerDodge() { if (activeM) { dodging = true; setAlert("🛡️ Klaar om te ontwijken!", ""); setTimeout(() => dodging = false, 1400); } }
+
+    function tryCatch() {
+      if (!activeM) return;
+      let r = mHp / activeM.maxHp;
+      if (r > 0.4) { setAlert("Nog te sterk! Verzwak hem onder 40% HP!", "danger"); return; }
+      if (Math.random() <= (0.95 - r * 0.8)) {
+        let n = activeM.naam;
+        gevangen[n] = (gevangen[n] || 0) + 1;
+        if (!buddyName) buddyName = n;
+        localStorage.setItem('dexitixCaught', JSON.stringify(gevangen));
+        localStorage.setItem('dexitixBuddy', buddyName);
+        coins += activeM.buit; localStorage.setItem('dexitixCoins', coins);
+        updateTop(); endBattle();
+        alert(`🔮 GEVANGEN! ${n} (Lvl ${gevangen[n]}) kan nu met je meevechten!`);
+      } else { setAlert("💥 Hij brak los! Probeer opnieuw!", "danger"); }
+    }
+
+    function dmgM(d, msg) {
+      mHp = Math.max(0, mHp - d);
+      if (!charging) setAlert(msg, "");
+      const ic = document.getElementById('monster-icon'); ic.classList.remove('shake'); void ic.offsetWidth; ic.classList.add('shake');
+      if (mHp > 0 && (mHp / activeM.maxHp) <= 0.4) document.getElementById('btn-catch').classList.remove('disabled-btn');
+      updateBars(); checkEnd();
+    }
+
+    function setAlert(t, m) {
+      const el = document.getElementById('battle-alert'); el.innerText = t;
+      el.classList.remove('danger-warning', 'shield-warning');
+      if (m === "danger") el.classList.add('danger-warning');
+      if (m === "shield") el.classList.add('shield-warning');
+    }
+
+    function updateBars() {
+      document.getElementById('monster-hp-text').innerText = `${Math.max(0, mHp)} / ${activeM.maxHp}`;
+      document.getElementById('monster-hp-bar').style.width = `${(mHp / activeM.maxHp) * 100}%`;
+      document.getElementById('player-hp-text').innerText = `${Math.max(0, pHp)} / 100`;
+      document.getElementById('player-hp-bar').style.width = `${Math.max(0, pHp)}%`;
+    }
+
+    function checkEnd() {
+      if (mHp <= 0) {
+        let n = activeM.naam, b = activeM.buit; coins += b; localStorage.setItem('dexitixCoins', coins);
+        updateTop(); endBattle(); alert(`🏆 ${n} verslagen (+${b} 🪙)! Tip: druk eerder op 🔮 Vangen om hem te houden!`);
+      } else if (pHp <= 0) { let n = activeM.naam; endBattle(); alert(`💀 Verslagen door ${n}!`); }
+    }
+
+    function endBattle() { clearInterval(timer); activeM = null; document.getElementById('battle-screen').style.display = 'none'; }
+
+    function openDex() {
+      let k = wLvl * 50;
+      document.getElementById('weapon-lvl').innerText = wLvl;
+      document.getElementById('weapon-dmg').innerText = 10 + (wLvl * 6);
+      document.getElementById('upgrade-btn').innerText = `Upgrade Wapen (${k} 🪙)`;
+      const list = document.getElementById('dex-list'); list.innerHTML = "";
+      dexitixSoorten.forEach(z => {
+        let lvl = gevangen[z.naam] || 0;
+        let act = (buddyName === z.naam && lvl > 0);
+        list.innerHTML += `<div class="dex-item ${act ? 'active-buddy' : ''}" style="opacity:${lvl > 0 ? '1' : '0.45'}"><div><div style="font-size:16px;font-weight:bold;">${z.icon} ${lvl > 0 ? z.naam + ' (Lvl ' + lvl + ')' : '???'}</div><div style="font-size:11px;color:#9b59b6;font-weight:bold;">${lvl > 0 ? z.kracht : 'Kracht onbekend'}</div><div style="font-size:12px;color:#bbb;">${lvl > 0 ? z.info : 'Verzwak onder 40% HP om te vangen.'}</div></div><div>${lvl > 0 ? `<button onclick="selectBuddy('${z.naam}')" style="padding:8px 12px;background:${act ? '#00b894' : '#e94560'};color:white;border:none;border-radius:8px;font-weight:bold;">${act ? 'Actief ✓' : 'Kies'}</button>` : ''}</div></div>`;
+      });
+      document.getElementById('dex-modal').style.display = 'flex';
+    }
+
+    function selectBuddy(n) { buddyName = n; localStorage.setItem('dexitixBuddy', n); updateTop(); openDex(); }
+    function upgradeWeapon() {
+      let k = wLvl * 50;
+      if (coins >= k) { coins -= k; wLvl++; localStorage.setItem('dexitixCoins', coins); localStorage.setItem('dexitixWeapon', wLvl); updateTop(); openDex(); }
+      else { alert(`Je hebt ${k} 🪙 nodig.`); }
+    }
+    function closeDex() { document.getElementById('dex-modal').style.display = 'none'; }
+
+    const b = "https://unpkg" + ".com/leaflet@1.9.4/dist/leaflet";
+    document.getElementById("lcss").href = b + ".css";
+    const s = document.createElement("script");
+    s.src = b + ".js";
+    s.onload = initGame;
+    document.head.appendChild(s);
+  </script>
+</body>
+</html>
