@@ -1,0 +1,28 @@
+body, html { margin: 0; padding: 0; height: 100%; font-family: sans-serif; overflow: hidden; background: #1a1a2e; }
+#map { height: 100%; width: 100%; z-index: 1; }
+#ui-top { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 1000; background: rgba(22,33,62,0.95); color: white; padding: 10px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; border: 1px solid #e94560; }
+#hint-bar { position: absolute; top: 60px; left: 10px; right: 10px; z-index: 1000; background: rgba(15,52,96,0.9); color: #eee; font-size: 12px; padding: 6px 10px; border-radius: 8px; text-align: center; pointer-events: none; }
+#controls-bottom { position: absolute; bottom: 25px; left: 10px; right: 10px; z-index: 1000; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.btn { padding: 11px 14px; background: #e94560; color: white; border: none; border-radius: 25px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 8px rgba(0,0,0,0.4); }
+.btn-dark { background: #16213e; border: 1px solid #0f3460; }
+.btn-dex { background: #533483; }
+#battle-screen { display: none; position: absolute; inset: 0; background: radial-gradient(circle, #2b102f 0%, #111119 100%); z-index: 2000; color: white; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: 16px; }
+#monster-icon { font-size: 68px; display: inline-block; transition: transform 0.15s; }
+.power-tag { display: inline-block; background: #533483; font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: bold; border: 1px solid #9b59b6; }
+.shield-active { filter: drop-shadow(0 0 15px #00d2d3); }
+.shake { animation: shakeAnim 0.3s; }
+@keyframes shakeAnim { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+.hp-container { width: 85%; max-width: 320px; height: 20px; background: #333; border-radius: 10px; overflow: hidden; margin: 5px auto; border: 2px solid #666; }
+#monster-hp-bar { width: 100%; height: 100%; background: #e94560; transition: width 0.2s; }
+#player-hp-bar { width: 100%; height: 100%; background: #2ecc71; transition: width 0.2s; }
+#battle-alert { min-height: 40px; font-size: 14px; font-weight: bold; color: #f1c40f; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; width: 90%; }
+.danger-warning { background: rgba(231,76,60,0.35); color: #ff4757 !important; border: 1px solid #ff4757; }
+.shield-warning { background: rgba(0,210,211,0.25); color: #00d2d3 !important; border: 1px solid #00d2d3; }
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 350px; margin-bottom: 8px; }
+.fight-btn { padding: 14px 8px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.2); font-size: 15px; font-weight: bold; color: white; touch-action: manipulation; }
+#btn-strike { background: #e94560; } #btn-throw { background: #e67e22; } #btn-dodge { background: #0984e3; } #btn-catch { background: #00b894; }
+#btn-partner { background: #8e44ad; grid-column: span 2; font-size: 15px; border: 2px solid #d2b4de; }
+.disabled-btn { opacity: 0.35; pointer-events: none; }
+#dex-modal { display: none; position: absolute; inset: 0; background: rgba(15,15,25,0.98); z-index: 2000; color: white; flex-direction: column; padding: 20px; overflow-y: auto; }
+.dex-item { background: #16213e; border: 1px solid #0f3460; padding: 12px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.active-buddy { border: 2px solid #00b894; background: #1b2e4b; }
