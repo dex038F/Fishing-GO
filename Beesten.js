@@ -1,0 +1,10 @@
+const dexitixSoorten = [
+  { naam: "IJzer-Kever", icon: "🪲", kracht: "🛡️ Metaal-Schild", type: "shield", maxHp: 70, aanval: 14, buit: 25, eTekst: "zet een schild op! Gebruik 💣 GOOIEN!", pTekst: "geeft jou een beschermend pantser!", pDmg: 0, info: "Blokkeert de volgende vijandelijke aanval." },
+  { naam: "Staal-Viper", icon: "🐍", kracht: "⚡ Bliksem-Beet", type: "fast", maxHp: 90, aanval: 20, buit: 35, eTekst: "schiet een bliksemstraal! Ontwijk NU!", pTekst: "slaat toe met een bliksemschicht!", pDmg: 35, info: "Razendsnelle elektrische aanval." },
+  { naam: "Moeras-Strider", icon: "🕷️", kracht: "🕸️ Kleef-Web", type: "stun", maxHp: 115, aanval: 22, buit: 45, eTekst: "vuurt een kleefweb af! Ontwijk!", pTekst: "verstrikt de vijand in een web!", pDmg: 20, info: "Verlamt de vijand voor 1 aanval." },
+  { naam: "Schaduw-Krab", icon: "🦀", kracht: "🌑 Duister-Herstel", type: "heal", maxHp: 140, aanval: 25, buit: 55, eTekst: "geneest zichzelf met duistere energie!", pTekst: "herstelt jouw HP met +30!", pDmg: 15, info: "Geneest jouw levenspunten in gevecht." },
+  { naam: "Nacht-Schorpioen", icon: "🦂", kracht: "☠️ Gif-Angel", type: "poison", maxHp: 165, aanval: 28, buit: 70, eTekst: "steekt met gif! Extra gifschade!", pTekst: "injecteert dodelijk gif!", pDmg: 45, info: "Zware gifaanval tegen vijanden." },
+  { naam: "Rots-Bizon", icon: "🦏", kracht: "🌋 Aardbeving", type: "heavy", maxHp: 220, aanval: 38, buit: 90, eTekst: "veroorzaakt een zware aardbeving!", pTekst: "beukt de vijand met een aardbeving!", pDmg: 55, info: "Enorme fysieke slagkracht." },
+  { naam: "Vuur-Golem", icon: "🌋", kracht: "🔥 Magma-Explosie", type: "shield", maxHp: 290, aanval: 44, buit: 120, eTekst: "activeert magma-pantser! Gooi een bom!", pTekst: "verbrijzelt schilden met magma!", pDmg: 65, info: "Explosieve lavakracht." },
+  { naam: "Kloof-Draak", icon: "🐉", kracht: "🌪️ Storm-Vuur", type: "dragon", maxHp: 420, aanval: 55, buit: 200, eTekst: "spuwt een enorme vuurstorm!", pTekst: "roept een draken-vuurstorm op!", pDmg: 85, info: "Allersterkste drakenkracht." }
+];
